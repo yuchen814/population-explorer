@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Population Explorer — Top 10 Countries, 1900–2100</title>
+<meta name="description" content="Interactive view of the 10 most populous countries and how they grew from 1900 to the latest data available (including projections to 2100).">
+<style>
+  :root{
+    --bg:#0b1020; --card:#121a2e; --edge:#223052; --ink:#e8ecf6; --muted:#93a0bd;
+    --accent:#4d96ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#17224060,transparent),var(--bg);
+       color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  main{max-width:1100px;margin:0 auto;padding:0 20px 48px;}
+  header{max-width:1100px;margin:0 auto;padding:36px 20px 8px;}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:.2px}
+  h2{font-size:18px;margin:0 0 12px}
+  .sub{color:var(--muted);margin:0;max-width:70ch}
+  .card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:18px;margin-top:20px;}
+  .highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:20px;}
+  .stat{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;}
+  .stat .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  .stat .v{font-size:20px;font-weight:650;margin-top:2px}
+  .stat .d{color:var(--muted);font-size:13px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+  .legend{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--edge);background:#0e1526;
+        color:var(--ink);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;transition:opacity .15s,border-color .15s;}
+  .chip .sw{width:10px;height:10px;border-radius:3px;flex:none}
+  .chip.off{opacity:.38;text-decoration:line-through}
+  .chip:hover{border-color:var(--accent)}
+  .seg{display:inline-flex;border:1px solid var(--edge);border-radius:9px;overflow:hidden;flex:none}
+  .seg button{background:#0e1526;color:var(--muted);border:0;padding:5px 13px;font:inherit;font-size:13px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#08111f;font-weight:650}
+  .chartwrap{position:relative}
+  svg{display:block;width:100%;height:auto}
+  .tooltip{position:absolute;pointer-events:none;background:#0c1428f2;border:1px solid #2c3e66;border-radius:10px;
+           padding:9px 11px;font-size:12.5px;min-width:190px;box-shadow:0 8px 24px #0008;z-index:5}
+  .tooltip h3{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.05em}
+  .trow{display:flex;align-items:center;gap:7px;padding:1px 0;color:#cdd6ea}
+  .trow.hot{color:#fff;font-weight:700}
+  .trow .sw{width:8px;height:8px;border-radius:2px;flex:none}
+  .trow .nm{flex:1;padding-right:10px;white-space:nowrap}
+  .hint{color:var(--muted);font-size:12.5px;margin:8px 2px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #1b2745;white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  th:nth-child(2),td:nth-child(2){text-align:left}
+  td.cty{display:flex;align-items:center;gap:8px;font-weight:600}
+  td .sw{width:10px;height:10px;border-radius:3px;flex:none}
+  .asof{color:var(--muted);font-weight:400;font-size:12px}
+  .mult{background:#0e1c33;border:1px solid #274069;border-radius:7px;padding:2px 8px;font-weight:650;color:#9fc4ff}
+  .notes{color:var(--muted);font-size:13.5px}
+  .notes ul{margin:8px 0 0;padding-left:20px}
+  .notes li{margin:5px 0}
+  footer{color:#5f6c8c;font-size:12.5px;text-align:center;padding:18px}
+  text{font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>World Population Explorer</h1>
+  <p class="sub">The 10 most populous countries in the dataset, and how each grew from 1900 to its most
+     recent data point. Ranked by each country's latest available observation (2070–2100 depending on
+     country; the dataset extends to 2100 and includes projections).</p>
+</header>
+<main>
+  <div class="highlights">
+    <div class="stat"><div class="k">Largest population (latest)</div>
+      <div class="v">India — 1.54B</div><div class="d">as of 2086 · ×5.1 since 1900</div></div>
+    <div class="stat"><div class="k">Fastest growth since 1900</div>
+      <div class="v">Tanzania — ×57</div><div class="d">5.0M (1900) → 283M (2099)</div></div>
+    <div class="stat"><div class="k">Biggest turning point</div>
+      <div class="v">China peaks ≈2019</div><div class="d">1.43B, then projected down to 1.15B by 2086</div></div>
+  </div>
+
+  <section class="card">
+    <div class="controls">
+      <div class="legend" id="legend" aria-label="Toggle countries"></div>
+      <div class="seg" role="group" aria-label="Y-axis scale">
+        <button id="btnLinear" class="on">Linear</button><button id="btnLog">Log</button>
+      </div>
+    </div>
+    <div class="chartwrap" id="chartwrap">
+      <svg id="chart" viewBox="0 0 960 520" role="img" aria-label="Population of top 10 countries, 1900 to 2100"></svg>
+      <div class="tooltip" id="tooltip" hidden></div>
+    </div>
+    <p class="hint">Hover the chart to inspect every country at a given year · hover or click a legend chip to
+       highlight / toggle a line · dots are actual observations (hollow dot at 1900 = interpolated baseline) ·
+       shaded region = projections.</p>
+  </section>
+
+  <section class="card">
+    <h2>1900 → latest: how each top-10 country changed</h2>
+    <div style="overflow-x:auto">
+    <table id="tbl">
+      <thead><tr><th>#</th><th>Country</th><th>Population ≈1900</th><th>Latest population</th><th>Change</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="card notes">
+    <h2>How to read this page</h2>
+    <ul>
+      <li><b>Source:</b> <code>world-country-statistics.csv</code> — a sparse sample of a country–year
+          population panel (5,000 rows, 197 countries, years 1800–2100). Dots mark the actual rows in the
+          file; lines linearly connect them.</li>
+      <li><b>Ranking:</b> countries are ranked by their most recent observation in the file. Coverage ends
+          between 2070 and 2100 depending on the country, so "latest" years differ (shown in the table).</li>
+      <li><b>1900 baselines</b> are interpolated between the nearest observations on either side of 1900
+          (hollow dots, "≈" in the table).</li>
+      <li><b>Projections:</b> values beyond ~2025 are forward projections contained in the dataset, not
+          observed history.</li>
+      <li><b>Caveat:</b> countries whose records stop early cannot be ranked at the horizon — e.g.
+          Pakistan's data ends in 1994 (120M at the time), so it is absent here despite being one of the
+          world's most populous countries today.</li>
+    </ul>
+  </section>
+</main>
+<footer>Static, self-contained page · no external libraries · generated 2026-07-19</footer>
+
+<script>
+"use strict";
+const DATA = [{"code":"ind","name":"India","pop1900":302758513,"latestYear":2086,"latestPop":1542781212,"est1900":true,"points":[[1900,302758513],[1940,393975786],[1964,488848139],[1976,637630085],[1983,749428958],[1985,784360012],[2001,1075000094],[2007,1183209471],[2013,1280842119],[2029,1492524276],[2047,1629096126],[2054,1647943596],[2071,1625426468],[2077,1596905843],[2078,1591449717],[2086,1542781212]]},{"code":"chn","name":"China","pop1900":404835196,"latestYear":2086,"latestPop":1145288558,"est1900":true,"points":[[1900,404835196],[1930,492097572],[1931,494548536],[1957,630677648],[1958,640295777],[1961,670952701],[1966,742414887],[1975,926240889],[1997,1261996017],[2004,1323084639],[2010,1368810604],[2013,1391883335],[2019,1433783692],[2045,1429312245],[2060,1333030632],[2079,1192933527],[2086,1145288558]]},{"code":"nga","name":"Nigeria","pop1900":19190191,"latestYear":2080,"latestPop":620456667,"est1900":true,"points":[[1900,19190191],[1905,19909123],[1914,21905544],[1929,26800741],[1955,41086100],[1956,41830617],[1962,47029818],[1968,53506201],[1976,65221379],[1980,73423646],[1983,79414841],[1990,95212454],[2003,131900634],[2027,244902210],[2033,281912051],[2038,315215079],[2042,343172749],[2044,357490775],[2052,416187349],[2053,423659653],[2064,506076996],[2072,564857362],[2080,620456667]]},{"code":"usa","name":"United States","pop1900":79268945,"latestYear":2092,"latestPop":426297192,"est1900":true,"points":[[1900,79268945],[1903,83606240],[1943,143884915],[1954,168736390],[1955,171685337],[1961,189569850],[1975,219081250],[1990,252120309],[1997,271713634],[2013,316400539],[2022,334805268],[2027,344100699],[2034,356952972],[2069,402943270],[2075,409992638],[2085,419937438],[2088,422660912],[2092,426297192]]},{"code":"cod","name":"DR Congo","pop1900":8688234,"latestYear":2100,"latestPop":362031082,"est1900":true,"points":[[1900,8688234],[1913,8356618],[1925,8560676],[1930,9136100],[1943,10833987],[1949,11951396],[1954,13222533],[1973,21690448],[1992,37333917],[1997,43827191],[2007,58453687],[2056,218280476],[2066,257635565],[2075,291255579],[2080,308523391],[2082,315032141],[2085,324329797],[2086,327303742],[2089,335838372],[2100,362031082]]},{"code":"idn","name":"Indonesia","pop1900":38207255,"latestYear":2081,"latestPop":334326070,"est1900":true,"points":[[1900,38207255],[1906,41006369],[1907,41453239],[1909,42353629],[1924,49622865],[1929,52712242],[1939,60886794],[1950,69543321],[1964,97596728],[1994,193917458],[2005,226289468],[2013,251805314],[2022,279134505],[2037,313524572],[2046,326892322],[2076,336086664],[2077,335795129],[2081,334326070]]},{"code":"tza","name":"Tanzania","pop1900":4969033,"latestYear":2099,"latestPop":282666891,"est1900":true,"points":[[1900,4969033],[1901,4955315],[1936,6016683],[1937,6100917],[1938,6186329],[1942,6592631],[1948,7337455],[1959,9768035],[1969,13120587],[1973,14902271],[1987,22971208],[1996,30444523],[2008,41853944],[2015,51482638],[2016,53049231],[2019,58005461],[2036,92779265],[2076,209833020],[2077,213083313],[2078,216333533],[2085,239026710],[2099,282666891]]},{"code":"eth","name":"Ethiopia","pop1900":18104964,"latestYear":2070,"latestPop":256441027,"est1900":true,"points":[[1900,18104964],[1942,17888877],[1951,18466973],[1952,18819701],[1975,32566855],[1984,39374346],[2003,72170581],[2023,123771387],[2041,178507818],[2055,219639096],[2062,238055878],[2070,256441027]]},{"code":"egy","name":"Egypt","pop1900":9722028,"latestYear":2082,"latestPop":208920784,"est1900":true,"points":[[1900,9722028],[1907,10621446],[1909,10894882],[1915,11643562],[1933,14331008],[1935,14725065],[1946,18442965],[1948,19432675],[1949,19939567],[1951,20948600],[1969,33703127],[1970,34513851],[1986,50602360],[1990,56134478],[2000,68831561],[2027,115366619],[2036,132311728],[2042,144378614],[2047,154259175],[2048,156181125],[2055,168984282],[2056,170730439],[2066,187230414],[2081,207755706],[2082,208920784]]},{"code":"bra","name":"Brazil","pop1900":18563664,"latestYear":2097,"latestPop":184084623,"est1900":true,"points":[[1900,18563664],[1906,20548251],[1947,49792125],[1949,52508525],[1968,90387079],[1987,140891606],[1994,159432717],[2010,195713637],[2020,212559409],[2021,213993441],[2039,228794863],[2045,229604529],[2050,228980400],[2059,225060161],[2082,202102878],[2085,198435852],[2086,197212404],[2094,187574889],[2097,184084623]]}];
+
+const COLORS = ['#ff5d5d','#ff9f40','#e6c229','#8ac926','#2ec27e','#26c6da','#4d96ff','#8b7bff','#d06bff','#ff5fa2'];
+DATA.forEach((d,i)=>{ d.color = COLORS[i]; d.visible = true; });
+
+const W=960,H=520,M={t:26,r:22,b:40,l:70},IW=W-M.l-M.r,IH=H-M.t-M.b;
+const X0=1900,X1=2100,PROJ_FROM=2026;
+const LIN_TOP=1.75e9, LOG_LO=4e6, LOG_HI=2e9;
+let scaleMode='linear', hoverCode=null;
+
+const svg=document.getElementById('chart');
+const tip=document.getElementById('tooltip');
+const wrap=document.getElementById('chartwrap');
+
+const xs = yr => M.l + (yr-X0)/(X1-X0)*IW;
+const ys = v => scaleMode==='linear'
+  ? M.t + IH*(1 - v/LIN_TOP)
+  : M.t + IH*(1 - (Math.log10(Math.max(v,LOG_LO))-Math.log10(LOG_LO))/(Math.log10(LOG_HI)-Math.log10(LOG_LO)));
+
+function fmt(v){
+  if(v>=1e9) return (v/1e9).toFixed(2).replace(/\.?0+$/,'')+'B';
+  if(v>=1e6) return (v/1e6).toFixed(v<1e7?1:0).replace(/\.0$/,'')+'M';
+  return Math.round(v).toLocaleString('en-US');
+}
+function fmtFull(v){ return Math.round(v).toLocaleString('en-US'); }
+
+function valueAt(s, yr){
+  const p=s.points;
+  if(yr<p[0][0] || yr>p[p.length-1][0]) return null;
+  for(let i=1;i<p.length;i++){
+    if(yr<=p[i][0]){
+      const [x0,v0]=p[i-1],[x1,v1]=p[i];
+      return x1===x0 ? v1 : v0+(v1-v0)*(yr-x0)/(x1-x0);
+    }
+  }
+  return p[p.length-1][1];
+}
+
+function render(){
+  const els=[];
+  // projected band
+  els.push(`<rect x="${xs(PROJ_FROM)}" y="${M.t}" width="${xs(X1)-xs(PROJ_FROM)}" height="${IH}" fill="#8fb4ff" opacity="0.05"/>`);
+  els.push(`<text x="${xs(X1)-6}" y="${M.t+14}" text-anchor="end" fill="#7b8db4" font-size="11">projected →</text>`);
+  // y grid + labels
+  const ticks = scaleMode==='linear'
+    ? [0,0.25e9,0.5e9,0.75e9,1e9,1.25e9,1.5e9,1.75e9]
+    : [5e6,1e7,2e7,5e7,1e8,2e8,5e8,1e9,2e9];
+  for(const v of ticks){
+    const y=ys(v);
+    els.push(`<line x1="${M.l}" y1="${y}" x2="${W-M.r}" y2="${y}" stroke="#1c2949" stroke-width="1"/>`);
+    els.push(`<text x="${M.l-9}" y="${y+4}" text-anchor="end" fill="#7b8db4" font-size="11.5">${v===0?'0':fmt(v)}</text>`);
+  }
+  // x ticks
+  for(let yr=X0; yr<=X1; yr+=25){
+    const x=xs(yr);
+    els.push(`<line x1="${x}" y1="${M.t+IH}" x2="${x}" y2="${M.t+IH+5}" stroke="#33436e"/>`);
+    els.push(`<text x="${x}" y="${M.t+IH+20}" text-anchor="middle" fill="#7b8db4" font-size="11.5">${yr}</text>`);
+  }
+  els.push(`<line x1="${M.l}" y1="${M.t+IH}" x2="${W-M.r}" y2="${M.t+IH}" stroke="#33436e"/>`);
+  // series
+  for(const s of DATA){
+    if(!s.visible) continue;
+    const path=s.points.map((p,i)=>`${i?'L':'M'}${xs(p[0]).toFixed(1)},${ys(p[1]).toFixed(1)}`).join('');
+    let g=`<g class="series" data-code="${s.code}">`;
+    g+=`<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s.points.forEach((p,i)=>{
+      const hollow = i===0 && s.est1900;
+      g+=`<circle cx="${xs(p[0]).toFixed(1)}" cy="${ys(p[1]).toFixed(1)}" r="2.7" `+
+         (hollow?`fill="#121a2e" stroke="${s.color}" stroke-width="1.6"`:`fill="${s.color}"`)+`/>`;
+    });
+    g+='</g>';
+    els.push(g);
+  }
+  // crosshair + overlay
+  els.push(`<line id="xhair" x1="0" y1="${M.t}" x2="0" y2="${M.t+IH}" stroke="#8fb4ff" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`);
+  els.push(`<rect id="overlay" x="${M.l}" y="${M.t}" width="${IW}" height="${IH}" fill="transparent"/>`);
+  svg.innerHTML=els.join('');
+  applyHighlight();
+  bindOverlay();
+}
+
+function applyHighlight(){
+  svg.querySelectorAll('g.series').forEach(g=>{
+    g.style.opacity = hoverCode && g.dataset.code!==hoverCode ? 0.15 : 1;
+  });
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.style.borderColor = c.dataset.code===hoverCode ? 'var(--accent)' : '';
+  });
+}
+
+function bindOverlay(){
+  const ov=svg.querySelector('#overlay'), xh=svg.querySelector('#xhair');
+  ov.addEventListener('pointermove', ev=>{
+    const r=svg.getBoundingClientRect();
+    const vx=(ev.clientX-r.left)/r.width*W, vy=(ev.clientY-r.top)/r.height*H;
+    let yr=Math.round(X0+(vx-M.l)/IW*(X1-X0));
+    yr=Math.max(X0,Math.min(X1,yr));
+    xh.setAttribute('x1',xs(yr)); xh.setAttribute('x2',xs(yr));
+    xh.setAttribute('visibility','visible');
+    const rows=DATA.filter(s=>s.visible)
+      .map(s=>({s,v:valueAt(s,yr)})).filter(o=>o.v!==null)
+      .sort((a,b)=>b.v-a.v);
+    // nearest line to cursor -> highlight
+    let best=null,bd=45;
+    for(const o of rows){ const d=Math.abs(ys(o.v)-vy); if(d<bd){bd=d;best=o.s.code;} }
+    hoverCode=best; applyHighlight();
+    if(!rows.length){ tip.hidden=true; return; }
+    tip.innerHTML=`<h3>${yr}${yr>=PROJ_FROM?' · projected':''}</h3>`+rows.map(o=>
+      `<div class="trow${o.s.code===best?' hot':''}"><span class="sw" style="background:${o.s.color}"></span>`+
+      `<span class="nm">${o.s.name}</span><span>${fmt(o.v)}</span></div>`).join('');
+    tip.hidden=false;
+    const wr=wrap.getBoundingClientRect();
+    let left=(ev.clientX-wr.left)+16, top=(ev.clientY-wr.top)+12;
+    if(left+tip.offsetWidth > wr.width-8) left=(ev.clientX-wr.left)-tip.offsetWidth-16;
+    if(top+tip.offsetHeight > wr.height-4) top=wr.height-tip.offsetHeight-4;
+    tip.style.left=left+'px'; tip.style.top=Math.max(0,top)+'px';
+  });
+  ov.addEventListener('pointerleave', ()=>{
+    tip.hidden=true; xh.setAttribute('visibility','hidden');
+    hoverCode=null; applyHighlight();
+  });
+}
+
+function buildLegend(){
+  const lg=document.getElementById('legend');
+  lg.innerHTML=DATA.map(s=>
+    `<button class="chip${s.visible?'':' off'}" data-code="${s.code}" aria-pressed="${s.visible}">`+
+    `<span class="sw" style="background:${s.color}"></span>${s.name}</button>`).join('');
+  lg.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('click',()=>{
+      const s=DATA.find(d=>d.code===c.dataset.code);
+      s.visible=!s.visible; buildLegend(); render();
+    });
+    c.addEventListener('pointerenter',()=>{ const s=DATA.find(d=>d.code===c.dataset.code); if(s.visible){hoverCode=s.code; applyHighlight();} });
+    c.addEventListener('pointerleave',()=>{ hoverCode=null; applyHighlight(); });
+  });
+}
+
+function buildTable(){
+  const tb=document.querySelector('#tbl tbody');
+  tb.innerHTML=DATA.map((s,i)=>{
+    const mult=(s.latestPop/s.pop1900);
+    return `<tr><td>${i+1}</td>`+
+      `<td class="cty"><span class="sw" style="background:${s.color}"></span>${s.name}</td>`+
+      `<td>≈ ${fmtFull(s.pop1900)}</td>`+
+      `<td>${fmtFull(s.latestPop)} <span class="asof">in ${s.latestYear}</span></td>`+
+      `<td><span class="mult">× ${mult>=10?mult.toFixed(0):mult.toFixed(1)}</span></td></tr>`;
+  }).join('');
+}
+
+document.getElementById('btnLinear').addEventListener('click',e=>{
+  scaleMode='linear'; e.target.classList.add('on');
+  document.getElementById('btnLog').classList.remove('on'); render();
+});
+document.getElementById('btnLog').addEventListener('click',e=>{
+  scaleMode='log'; e.target.classList.add('on');
+  document.getElementById('btnLinear').classList.remove('on'); render();
+});
+
+buildLegend(); buildTable(); render();
+</script>
+</body>
+</html>
